@@ -1,7 +1,7 @@
 # Sketch anonymizer
 A Python-based tool for anonymizing people images through segmentation and sketch-style rendering. The pipeline preserves pose and interaction context while removing biometric facial details.
 
-Here is an exaple of what the sketch-anonymization can do!
+Here is an example of what the sketch-anonymization can do!
 <p align="center">
     <img src="./docs/test_img.jpeg" width=50% alt="Me, at my computer, pretending to be focused on the implementation of this repo." align="center">
     <img src="./docs/test_img_segmented.png" width=50% alt="Same image of me at my computer, with a red-ish mask overlayed to my (i.e. person) outline." align="center">
@@ -20,13 +20,10 @@ pip install -r requirements.txt
 ## Use
 Go through the [`sketch_anonymizer` notebook](./sketch_anonymizer.ipynb) to upload an image, and overlay people with their sketch-style rendering.
 
-*OR*
-
-Go through the [`blur_anonymizer` notebook](./blur_anonymizer.ipynb) to upload an image or video, and blur people face.
-<br>Here an example of video-blur anonymization:
+The notebook also provides support for blur anonymization of videos. Here is an example of video blur-anonymization:
 <p align="center">  
-    <img src="./docs/test_vid.gif" width=45% alt="Short video of me walking around in lab." align="center">
-    <img src="./docs/test_vid_out.gif" width=45% alt="Short video of me walking around in lab, with blurred face region." align="center">
+    <img src="./docs/test_vid.gif" width=25% alt="Short video of me walking around in lab." align="center">
+    <img src="./docs/test_vid_out.gif" width=25% alt="Short video of me walking around in lab, with blurred face region." align="center">
 </p>
 
 ## Author
