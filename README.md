@@ -20,5 +20,14 @@ pip install -r requirements.txt
 ## Use
 Go through the [`sketch_anonymizer` notebook](./sketch_anonymizer.ipynb) to upload an image, and overlay people with their sketch-style rendering.
 
+*OR*
+
+Go through the [`blur_anonymizer` notebook](./blur_anonymizer.ipynb) to upload an image or video, and blur people face.
+<br>Here an example of video-blur anonymization:
+<p align="center">  
+    <img src="./docs/test_vid.gif" width=45% alt="Short video of me walking around in lab." align="center">
+    <img src="./docs/test_vid_out.gif" width=45% alt="Short video of me walking around in lab, with blurred face region." align="center">
+</p>
+
 ## Author
 * Luca :envelope: [luca6.pozzi@mail.polimi.it](mailto:luca6.pozzi@mail.polimi.it)
