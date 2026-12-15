@@ -46,7 +46,7 @@ def draw_bboxes(img, bboxes):
 #endregion
 
 #region SAM
-def get_sam_masks(model, img, bboxes, verbose=False):
+def get_sam_masks(model, img, bboxes, point_coords=None, point_labels=None, verbose=False):
     # Prepare SAM
     model.set_image(img)
     masks = [None] * len(bboxes)
@@ -56,7 +56,11 @@ def get_sam_masks(model, img, bboxes, verbose=False):
         input_box = np.array([[x1, y1, x2, y2]])
         # Get SAM mask
         sam_masks, _, _ = model.predict(
-            box=input_box, multimask_output=False)
+            point_coords=point_coords, 
+            point_labels=point_labels,
+            box=input_box, 
+            multimask_output=False
+            )
         masks[idx] = sam_masks[0]
     return masks
 
@@ -71,28 +75,54 @@ def draw_masks(img, masks):
 #endregion
 
 #region Blurring
-def blur_anonymize(img, bboxes, kernel_size=(51, 51), h_frac=0.25, w_frac=0.5, trans=None):
-    img_anon = img.copy() # copy the original image
+def blur_anonymize(img, bboxes, kernel_size=(51, 51), h_frac=0.25, w_frac=1.0, trans=None, blend_frac=0.15):
+    """Blur the upper region of each bbox.
+    For each bbox we create a rectangular mask as wide as the bbox and with height h_frac*h.
+    A smooth transition between blurred and original regions is created using a blurred alpha mask
+    controlled by blend_frac (fraction of the bbox height used for the transition).
+    """
+    img_anon = img.copy()  # copy the original image
+    if bboxes is None:
+        return img_anon
     # Define translation for each bbox (if not provided, no translation is applied)
     trans = [[0, 0]] * len(bboxes) if trans is None else trans
     assert len(bboxes) == len(trans), f"Length of `bboxes` and `trans` must match. Got {len(bboxes)} bboxes and {len(trans)} translations."
+    img_blur = cv2.GaussianBlur(img, kernel_size, 0)
+    h_img, w_img = img.shape[:2]
     for bbox, t in zip(bboxes, trans):
         x1, y1, x2, y2 = map(int, bbox[:4])
-        h, w = y2 - y1, x2 - x1
+        h, w = max(1, y2 - y1), max(1, x2 - x1)
         xt, yt = t
-        # Get the region of interest (ROI) corresponding to the face, i.e. center half of the upper-third of the bounding box
-        blank = np.zeros((img.shape[0], img.shape[1]), dtype=np.uint8)
-        mask = cv2.ellipse(
-            blank, 
-            (int(x1+w/2 + xt), int(y1 + h*h_frac/2 + yt)), # center
-            (int(w*w_frac/2), int(h*h_frac/2)),     # semi-axes
-            0, 0, 360, 
-            255, # color
-            -1 # border thickness (filled)
-            )
-        # Fit an ellipse to the ROI and create a mask
-        img_blur = cv2.GaussianBlur(img, kernel_size, 0)
-        img_anon[mask == 255] = img_blur[mask == 255]
+        # Define rectangle region: as wide as bbox (optionally scaled by w_frac), and height = h_frac*h
+        rect_w = int(w * w_frac)
+        rect_h = int(h * h_frac)
+        # Center horizontally within bbox and align to top of bbox
+        cx = x1 + w // 2 + xt
+        x_start = int(cx - rect_w / 2)
+        x_end = x_start + rect_w
+        y_start = int(y1 + yt)
+        y_end = y_start + rect_h
+        # clamp to image
+        x_start = max(0, x_start)
+        x_end = min(w_img, x_end)
+        y_start = max(0, y_start)
+        y_end = min(h_img, y_end)
+
+        # Create alpha mask with smooth transition
+        mask = np.zeros((h_img, w_img), dtype=np.float32)
+        if x_end <= x_start or y_end <= y_start:
+            continue
+        mask[y_start:y_end, x_start:x_end] = 1.0
+        # Apply smoothing to create blend region: kernel size proportional to bbox height
+        blend_pixels = max(1, int(blend_frac * h))
+        # Kernel must be odd
+        k = blend_pixels if blend_pixels % 2 == 1 else blend_pixels + 1
+        if k > 1:
+            mask = cv2.GaussianBlur(mask, (k, k), 0)
+
+        # Expand to 3 channels and composite
+        mask3 = np.repeat(mask[:, :, None], 3, axis=2)
+        img_anon = (img_anon * (1 - mask3) + img_blur * mask3).astype(np.uint8)
     return img_anon
 #endregion
 
